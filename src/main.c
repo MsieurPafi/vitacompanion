@@ -9,6 +9,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "cmd.h"
+#include "config.h"
 #include "heap.h"
 #include "input.h"
 #include "log.h"
@@ -57,6 +58,8 @@ int __unused module_start(SceSize argc, const void* args)
         heap_term();
         return result;
     }
+    /* Before the servers start. */
+    config_load();
     result = net_start();
     if (result < 0)
     {

@@ -582,7 +582,8 @@ class LibftpvitaCompatTests(unittest.TestCase):
         shutdown_start = source.index("void net_end()")
         shutdown_end = source.index("static void do_net_connected", shutdown_start)
         shutdown = source[shutdown_start:shutdown_end]
-        self.assertLess(shutdown.index("cmd_end();"), shutdown.index("ftpvita_fini();"))
+        self.assertLess(shutdown.index("stop_command_server();"),
+            shutdown.index("stop_ftp_server();"))
 
     def test_requested_destructive_upload_semantics_remain_unchanged(self):
         source = (VENDOR / "ftpvita.c").read_text()

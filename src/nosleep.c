@@ -4,13 +4,15 @@
 
 #include <psp2/kernel/processmgr.h>
 #include <psp2/kernel/threadmgr.h>
+#include <psp2/power.h>
 #include <stdbool.h>
+#include <string.h>
 
 extern volatile int run;
 
 static SceUID nosleep_thid = -1;
 static SceUID nosleep_mtx = -1;
-static volatile bool nosleep_enabled = true;
+static volatile nosleep_mode mode = NOSLEEP_ON;
 static volatile bool nosleep_locked = false;
 
 static void nosleep_lock(void)
@@ -49,6 +51,20 @@ static void nosleep_unlock(void)
         sceKernelUnlockMutex(nosleep_mtx, 1);
 }
 
+static void nosleep_apply(void)
+{
+    if (mode == NOSLEEP_ON ||
+        (mode == NOSLEEP_PLUGGED && scePowerIsPowerOnline()))
+    {
+        nosleep_lock();
+        sceKernelPowerTick(SCE_KERNEL_POWER_TICK_DISABLE_AUTO_SUSPEND);
+    }
+    else
+    {
+        nosleep_unlock();
+    }
+}
+
 static int nosleep_thread(unsigned int args, void *argp)
 {
     (void)args;
@@ -56,16 +72,7 @@ static int nosleep_thread(unsigned int args, void *argp)
 
     while (run)
     {
-        if (nosleep_enabled)
-        {
-            nosleep_lock();
-            sceKernelPowerTick(SCE_KERNEL_POWER_TICK_DISABLE_AUTO_SUSPEND);
-        }
-        else
-        {
-            nosleep_unlock();
-        }
-
+        nosleep_apply();
         sceKernelDelayThread(1000 * 1000);
     }
 
@@ -81,7 +88,7 @@ int nosleep_start(void)
     if (nosleep_thid >= 0)
         return -1;
 
-    nosleep_enabled = true;
+    mode = NOSLEEP_ON;
     nosleep_mtx = sceKernelCreateMutex(
         "vitacompanion_nosleep_mutex", 0, 0, NULL);
     if (nosleep_mtx < 0)
@@ -111,7 +118,7 @@ int nosleep_start(void)
 
 void nosleep_end(void)
 {
-    nosleep_set_enabled(false);
+    nosleep_set_mode(NOSLEEP_OFF);
 
     if (nosleep_thid >= 0)
     {
@@ -126,22 +133,32 @@ void nosleep_end(void)
     }
 }
 
-void nosleep_set_enabled(bool enabled)
+void nosleep_set_mode(nosleep_mode new_mode)
 {
-    nosleep_enabled = enabled;
-
-    if (enabled)
-    {
-        nosleep_lock();
-        sceKernelPowerTick(SCE_KERNEL_POWER_TICK_DISABLE_AUTO_SUSPEND);
-    }
-    else
-    {
-        nosleep_unlock();
-    }
+    mode = new_mode;
+    nosleep_apply();
 }
 
-bool nosleep_is_enabled(void)
+nosleep_mode nosleep_get_mode(void)
 {
-    return nosleep_enabled;
+    return mode;
+}
+
+const char *nosleep_mode_name(nosleep_mode value)
+{
+    return value == NOSLEEP_ON ? "on" :
+        value == NOSLEEP_PLUGGED ? "plugged" : "off";
+}
+
+bool nosleep_parse_mode(const char *name, nosleep_mode *value)
+{
+    if (!strcmp(name, "on"))
+        *value = NOSLEEP_ON;
+    else if (!strcmp(name, "off"))
+        *value = NOSLEEP_OFF;
+    else if (!strcmp(name, "plugged"))
+        *value = NOSLEEP_PLUGGED;
+    else
+        return false;
+    return true;
 }

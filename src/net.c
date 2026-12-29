@@ -12,14 +12,47 @@
 #define NETCTL_LIBRARY_NID 0xC6083AE1u
 #define NETCTL_GET_STATE_NID 0x6D26AC68u
 #define NETWORK_POLL_US (1000 * 1000)
+#define CMD_REPLY_DELAY_US (500 * 1000)
 
 extern volatile int run;
 
 volatile int net_connected;
 
 SceUID net_thid = -1;
-static bool command_started;
-static bool ftp_started;
+static volatile bool command_started;
+static volatile bool ftp_started;
+static volatile bool command_enabled = true;
+static volatile bool ftp_enabled = true;
+
+void net_set_ftp_enabled(bool enabled)
+{
+    ftp_enabled = enabled;
+}
+
+bool net_is_ftp_enabled(void)
+{
+    return ftp_enabled;
+}
+
+bool net_is_ftp_running(void)
+{
+    return ftp_started;
+}
+
+void net_set_cmd_enabled(bool enabled)
+{
+    command_enabled = enabled;
+}
+
+bool net_is_cmd_enabled(void)
+{
+    return command_enabled;
+}
+
+bool net_is_cmd_running(void)
+{
+    return command_started;
+}
 
 int net_start(void)
 {
@@ -40,14 +73,17 @@ int net_start(void)
     return 0;
 }
 
-void net_end()
+static void stop_command_server(void)
 {
-    net_connected = 0;
     if (command_started)
     {
         cmd_end();
         command_started = false;
     }
+}
+
+static void stop_ftp_server(void)
+{
     if (ftp_started)
     {
         ftpvita_fini();
@@ -55,16 +91,35 @@ void net_end()
     }
 }
 
+void net_end()
+{
+    net_connected = 0;
+    stop_command_server();
+    stop_ftp_server();
+}
+
+static void stop_disabled_servers(void)
+{
+    if (!command_enabled && command_started)
+    {
+        /* "cmd off" may come from this server: let the reply go out. */
+        sceKernelDelayThread(CMD_REPLY_DELAY_US);
+        stop_command_server();
+    }
+    if (!ftp_enabled)
+        stop_ftp_server();
+}
+
 static void do_net_connected(void)
 {
     /* An occupied FTP port (e.g. VitaShell) should not block commands. */
-    if (!command_started)
+    if (command_enabled && !command_started)
     {
         int result = cmd_start();
         command_started = result >= 0;
         LOG("command listener: 0x%08X\n", result);
     }
-    if (ftp_started || !run)
+    if (!ftp_enabled || ftp_started || !run)
         return;
 
     char vita_ip[16];
@@ -135,6 +190,7 @@ int net_thread(unsigned int args, void* argp)
             if (result >= 0 && state == SCE_NETCTL_STATE_CONNECTED && run)
             {
                 net_connected = 1;
+                stop_disabled_servers();
                 do_net_connected();
             }
             else if (net_connected)

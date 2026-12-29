@@ -52,6 +52,7 @@ class CommandFeatureTests(unittest.TestCase):
         compile_and_run(
             r"""
             #include "cmd_definitions.h"
+            #include "nosleep.h"
 
             #include <stdarg.h>
             #include <stdbool.h>
@@ -156,8 +157,28 @@ class CommandFeatureTests(unittest.TestCase):
                 (void)delay;
                 return 0;
             }
-            void nosleep_set_enabled(bool enabled) { (void)enabled; }
-            bool nosleep_is_enabled(void) { return false; }
+            static nosleep_mode mode = NOSLEEP_ON;
+            void nosleep_set_mode(nosleep_mode value) { mode = value; }
+            nosleep_mode nosleep_get_mode(void) { return mode; }
+            bool nosleep_parse_mode(const char *name, nosleep_mode *value)
+            {
+                if (strcmp(name, "plugged"))
+                    return false;
+                *value = NOSLEEP_PLUGGED;
+                return true;
+            }
+            void cmd_config(char **arg_list, size_t arg_count, char *res_msg)
+            {
+                (void)arg_list;
+                (void)arg_count;
+                (void)res_msg;
+            }
+            void cmd_server(char **arg_list, size_t arg_count, char *res_msg)
+            {
+                (void)arg_list;
+                (void)arg_count;
+                (void)res_msg;
+            }
             bool input_is_ready(void) { return false; }
             int input_apply(const vitacompanion_input_action *action)
             {
@@ -226,6 +247,9 @@ class CommandFeatureTests(unittest.TestCase):
                 char response[2048] = {0};
                 const char expected[] =
                     "Command   \t\tDescription\n"
+                    "cmd       \t\tControl the command server: on, off or status\n"
+                    "config    \t\tKeep the current settings across reboots: save, reset or status\n"
+                    "ftp       \t\tControl the FTP server: on, off or status\n"
                     "help      \t\tDisplay this help screen\n"
                     "kmod      \t\tLoad, unload or reload a kernel plugin\n"
                     "launch    \t\tLaunch an app by Title ID\n"
@@ -247,6 +271,19 @@ class CommandFeatureTests(unittest.TestCase):
 
                 cmd_help(0, 0, response);
                 if (strcmp(response, expected)) return 1;
+                {
+                    char *plugged[] = {"nosleep", "plugged"};
+                    char *status[] = {"nosleep", "status"};
+                    char *invalid[] = {"nosleep", "invalid"};
+                    cmd_nosleep(status, 2, response);
+                    if (strcmp(response, "No-sleep enabled.\n")) return 9;
+                    cmd_nosleep(invalid, 2, response);
+                    if (strncmp(response, "Error", 5) || mode != NOSLEEP_ON) return 10;
+                    cmd_nosleep(plugged, 2, response);
+                    if (strcmp(response, "No-sleep enabled while plugged in.\n") ||
+                        mode != NOSLEEP_PLUGGED)
+                        return 11;
+                }
                 {
                     char *stop[] = {"record", "stop"};
                     char *start[] = {"record", "start"};

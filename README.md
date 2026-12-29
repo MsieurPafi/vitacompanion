@@ -140,10 +140,13 @@ echo 'press cross; wait 100ms; release cross' | nc IP_TO_PSVITA 1338
 
 | Command   | Arguments                       | Explanation                  |
 | --------- | ------------------------------- | ---------------------------- |
+| `cmd`     | `on`, `off` or `status`         | turn this command server on or off, see [Settings](#settings) |
+| `config`  | `save`, `reset` or `status`     | keep the current settings across reboots, see [Settings](#settings) |
+| `ftp`     | `on`, `off` or `status`         | turn the FTP server on or off, see [Settings](#settings) |
 | `help`    | none                            | display the help screen      |
 | `kmod`    | `load`, `unload` or `reload`    | load or unload a kernel plugin without rebooting, see [Plugins](#plugins) |
 | `launch`  | `<TITLEID>`                     | launch an application by id e.g. `launch VHBB00001` to launch the [Vita Homebrew Browser](https://github.com/devnoname120/vhbb) |
-| `nosleep` | `on`, `off` or `status`         | enable or disable automatic suspend prevention. This is enabled by default at boot |
+| `nosleep` | `on`, `off`, `plugged` or `status` | enable or disable automatic suspend prevention, or enable it only while the console is plugged in. This is enabled by default at boot |
 | `panel`   | `on` or `off`                   | turn only the panel (OLED or LCD) on or off. The app goes on running, for a game shown on another screen; `screen off` is the power button instead: it locks the console and stops the app. The power button turns the panel back on too |
 | `press`   | input target and values         | press a button, position a stick, or start/update a touch |
 | `promote` | `<directory>`                   | promote an extracted Vita application directory |
@@ -161,6 +164,31 @@ echo 'press cross; wait 100ms; release cross' | nc IP_TO_PSVITA 1338
 | `wait`    | duration ending in `ms` or `s`  | wait before executing the next chained command |
 
 `wait` accepts integer durations such as `wait 1000ms` and `wait 3s`.
+
+### Settings
+
+`ftp`, `cmd` and `nosleep` last until the next reboot. `config save` keeps
+their current state across reboots, `config reset` goes back to the defaults at
+the next boot, and `config status` shows the current state:
+
+```
+echo 'ftp off; nosleep plugged; config save' | nc IP_TO_PSVITA 1338
+```
+
+A server starts or stops within about a second. Turning off the FTP server
+interrupts its transfers.
+
+After `cmd off`, only commands sent over [USB](docs/usb.md) still work. Without
+USB, reboot to get the server back. If `cmd off` was saved, edit or delete
+`ur0:tai/vitacompanion.txt` with VitaShell, then reboot. The defaults are:
+
+```
+ftp=on
+cmd=on
+nosleep=on
+```
+
+`usb auto` and `usb manual` are saved on their own.
 
 ### Plugins
 
