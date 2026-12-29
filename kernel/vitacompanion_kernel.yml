@@ -29,3 +29,8 @@ vitacompanion_kernel:
         - vitaCompanionKernelLoadModule
         - vitaCompanionKernelUnloadModule
         - vitaCompanionKernelAutoloadModule
+        - vitaCompanionKernelGetSettings
+        - vitaCompanionKernelGetAddress
+        - vitaCompanionKernelRequestSettings
+        - vitaCompanionKernelTakeSettings
+        - vitaCompanionKernelPublishSettings

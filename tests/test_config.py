@@ -238,6 +238,7 @@ class ConfigTests(unittest.TestCase):
             static unsigned step, reply_delays;
             static int command_online, ftp_online;
 
+            void settings_update(void) {}
             static int get_state(int *state)
             { *state = step == 6 ? 0 : SCE_NETCTL_STATE_CONNECTED; return 0; }
             int taiGetModuleExportFunc(const char *name, uint32_t library,

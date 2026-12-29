@@ -15,6 +15,7 @@
 #include "log.h"
 #include "net.h"
 #include "nosleep.h"
+#include "settings.h"
 #include "usb.h"
 
 extern SceUID net_thid;
@@ -85,6 +86,7 @@ int __unused module_stop(SceSize argc, const void* args)
 
     run = 0;
     sceKernelWaitThreadEnd(net_thid, NULL, NULL);
+    settings_end();
 
     usb_end();
     net_end();

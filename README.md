@@ -6,6 +6,7 @@ Vitacompanion is a user module which makes developing homebrews for the PS Vita 
 - Listens to commands on port 1338
 - Optionally does both over a USB cable, without a network
 - Simulates controller and touch input through a small kernel module
+- Adds its settings to the Settings app, with an optional plugin
 
 # Build
 
@@ -42,9 +43,18 @@ ur0:tai/vitacompanion_kernel.skprx
 ur0:tai/vitacompanion.suprx
 ```
 
-The two modules are loaded separately by taiHEN. The kernel module is required
+To change the settings on the console, also copy `vitacompanion_settings.suprx`
+to `ur0:/tai` and add it to the section of the Settings app:
+
+```
+*NPXS10015
+ur0:tai/vitacompanion_settings.suprx
+```
+
+The modules are loaded separately by taiHEN. The kernel module is required
 because the user module imports its input API; the user module does not load
-the kernel module itself. Reboot after replacing either module so older copies
+the kernel module itself. Replace all the modules together, as they refuse to
+work with those of another version, and reboot so that older copies
 are not left resident in memory.
 
 # Memory allocation
@@ -189,6 +199,11 @@ nosleep=on
 ```
 
 `usb auto` and `usb manual` are saved on their own.
+
+With `vitacompanion_settings.suprx`, the same settings are on the console, in
+Settings > System > VitaCompanion, along with the IP address and the state of
+the USB connection. Unlike the commands, a change there is saved right away, as
+`config save` does.
 
 ### Plugins
 
@@ -339,3 +354,5 @@ Use `release all` to clear every synthetic button, stick, and touch.
 # Acknowledgements 
 
 Thanks to xerpi for his [vita-ftploader](https://bitbucket.org/xerpi/vita-ftploader/src/87ef1d13a8aa/plugin/?at=master) plugin, I stole a lot of his code (with his permission). Thanks to cpasjuste for [PSP2SHELL](https://github.com/Cpasjuste/PSP2SHELL), it inspired me to create this tool.
+
+The page in the Settings app hooks the same functions as [HENkaku](https://github.com/henkaku/henkaku)'s, and finds its place in the System page like [Engram](https://github.com/alanpoulain/engram-vita)'s.

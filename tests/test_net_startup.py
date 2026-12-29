@@ -44,6 +44,7 @@ class ShellNetworkStartupTests(unittest.TestCase):
                 static unsigned command_stops, ftp_stops, devices;
                 static int command_online, ftp_online;
 
+                void settings_update(void) {}
                 static int get_state(int *state)
                 {
                     assert(step > 0);

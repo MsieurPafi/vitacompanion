@@ -72,6 +72,7 @@ add_executable(vitacompanion_kernel
         kernel/reboot.h
         kernel/recording.c
         kernel/recording.h
+        kernel/settings.c
         kernel/threadmgr_event_flag_list.S
         kernel/ctrl_active_process.S
         kernel/touch_patch.c
@@ -143,6 +144,8 @@ add_executable(vitacompanion
         src/record.h
         src/record_format.c
         src/command_limits.h
+        src/settings.c
+        src/settings.h
         src/screenshot.c
         src/screenshot.h
         src/screenshot_resolve.c
@@ -206,4 +209,33 @@ file(WRITE "${VITACOMPANION_EXPORTS_FILE}" "${VITACOMPANION_EXPORTS}")
 vita_create_self(${VITACOMPANION_MODULE_NAME}.suprx vitacompanion
   UNSAFE
   CONFIG ${VITACOMPANION_EXPORTS_FILE}
+)
+
+add_executable(vitacompanion_settings
+        settings/main.c
+        settings/page.c
+        settings/page.h)
+
+target_compile_definitions(vitacompanion_settings PRIVATE
+  FTP_PORT=${VITACOMPANION_FTP_PORT}
+  CMD_PORT=${VITACOMPANION_CMD_PORT}
+)
+
+add_dependencies(vitacompanion_settings vitacompanion_kernel_stubs)
+
+target_link_libraries(vitacompanion_settings
+  taihen_stub
+  k
+  gcc
+  SceLibKernel_stub_weak
+  ${CMAKE_CURRENT_BINARY_DIR}/libvitacompanion_kernel_stub.a
+)
+
+set_target_properties(vitacompanion_settings
+  PROPERTIES LINK_FLAGS "-nostdlib -Wl,--defsym=__sce_headroom=0x1000"
+)
+
+vita_create_self(vitacompanion_settings.suprx vitacompanion_settings
+  UNSAFE
+  CONFIG ${CMAKE_SOURCE_DIR}/settings/vitacompanion_settings.yml
 )

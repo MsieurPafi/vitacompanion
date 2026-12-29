@@ -2,6 +2,7 @@
 
 #include "cmd.h"
 #include "log.h"
+#include "settings.h"
 
 #include <ftpvita.h>
 #include <stdbool.h>
@@ -198,6 +199,7 @@ int net_thread(unsigned int args, void* argp)
                 net_end();
             }
         }
+        settings_update();
         if (run)
             sceKernelDelayThread(NETWORK_POLL_US);
     }

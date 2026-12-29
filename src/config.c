@@ -101,7 +101,7 @@ static int config_format(char *text, size_t capacity)
         nosleep_mode_name(nosleep_get_mode()));
 }
 
-static int config_save(void)
+int config_save(void)
 {
     char text[CONFIG_MAX];
     int length = config_format(text, sizeof(text));

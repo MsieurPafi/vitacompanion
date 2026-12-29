@@ -84,6 +84,7 @@ static SceUID usb_thid = -1;
 static unsigned char *chunk;
 static int pieces_in_flight;
 static volatile int video_requested;
+static volatile int auto_state = -1; /* not known yet */
 
 static int send_all(const void *data, unsigned int size)
 {
@@ -418,11 +419,30 @@ static void handle_request(usb_request *request)
     }
 }
 
-static int auto_enabled(void)
+bool usb_is_auto(void)
 {
     SceIoStat stat;
 
-    return sceIoGetstat(AUTO_FILE, &stat) >= 0;
+    if (auto_state < 0)
+        auto_state = sceIoGetstat(AUTO_FILE, &stat) >= 0;
+    return auto_state;
+}
+
+int usb_set_auto(bool enabled)
+{
+    int result = 0;
+
+    if (enabled)
+    {
+        result = sceIoOpen(AUTO_FILE, SCE_O_WRONLY | SCE_O_CREAT, 0666);
+        if (result >= 0)
+            result = sceIoClose(result);
+    }
+    else if (usb_is_auto())
+        result = sceIoRemove(AUTO_FILE);
+    if (result >= 0)
+        auto_state = enabled;
+    return result;
 }
 
 /*
@@ -448,7 +468,7 @@ static int usb_thread(unsigned int args, void *argp)
     (void)args;
     (void)argp;
 
-    if (auto_enabled())
+    if (usb_is_auto())
     {
         int waited;
 
@@ -531,16 +551,9 @@ void cmd_usb(char **arg_list, size_t arg_count, char *res_msg)
     else if (!strcmp(action, "off"))
         result = vitaCompanionKernelUsbStop();
     else if (!strcmp(action, "auto"))
-    {
-        result = sceIoOpen(AUTO_FILE, SCE_O_WRONLY | SCE_O_CREAT, 0666);
-        if (result >= 0)
-            result = sceIoClose(result);
-    }
+        result = usb_set_auto(true);
     else if (!strcmp(action, "manual"))
-    {
-        if (auto_enabled())
-            result = sceIoRemove(AUTO_FILE);
-    }
+        result = usb_set_auto(false);
     else if (!strcmp(action, "video"))
     {
         SceIoStat stat;
@@ -570,6 +583,6 @@ void cmd_usb(char **arg_list, size_t arg_count, char *res_msg)
             state & VITACOMPANION_USB_ACTIVE ? "on" : "off",
             state & VITACOMPANION_USB_CONNECTED ?
                 "connected" : "not connected",
-            auto_enabled() ? "at boot" : "manually");
+            usb_is_auto() ? "at boot" : "manually");
     }
 }

@@ -2,7 +2,7 @@
 
 #include <stdint.h>
 
-#define VITACOMPANION_KERNEL_ABI_VERSION 5
+#define VITACOMPANION_KERNEL_ABI_VERSION 6
 #define VITACOMPANION_KERNEL_MODULE_NAME "vitacompanion_kernel"
 /* This syscall lost its fifth, stack-passed argument on device. */
 #define VITACOMPANION_TOUCH_ACTIVE_FLAG 0x100
@@ -37,6 +37,14 @@ int vitaCompanionKernelLoadModule(int pid, const char *path);
 int vitaCompanionKernelUnloadModule(int pid, const char *module, char *user);
 /* Disabling returns 1 if the module was enabled. */
 int vitaCompanionKernelAutoloadModule(const char *module, int enable);
+
+/* See vitacompanion_settings.h. The page in the Settings app calls Get and
+ * Request, the plugin in SceShell calls Take and Publish. */
+int vitaCompanionKernelGetSettings(void);
+uint32_t vitaCompanionKernelGetAddress(void);
+int vitaCompanionKernelRequestSettings(int mask, int value);
+int vitaCompanionKernelTakeSettings(void);
+int vitaCompanionKernelPublishSettings(int state, uint32_t address);
 
 #define VITACOMPANION_USB_MAX_TRANSFER (64 * 1024)
 /* The console sends pieces of 5 KiB: see docs/usb.md. */
