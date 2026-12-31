@@ -121,8 +121,6 @@ class PageTests(unittest.TestCase):
             int main(void)
             {
                 const int up = VITACOMPANION_STATUS_ALIVE;
-                const int both = up | VITACOMPANION_STATUS_FTP |
-                    VITACOMPANION_STATUS_CMD;
                 const uint32_t ip = 10u << 24 | 22, max = 0xFFFFFFFF;
                 int mask, bits, mode;
 
@@ -130,15 +128,12 @@ class PageTests(unittest.TestCase):
                     u"VitaCompanion is not loaded."));
                 assert(same(page_text("vc_d_wifi", true, up, 0),
                     u"Non connecté"));
-                assert(same(page_text("vc_d_wifi", false, up, ip),
-                    u"10.0.0.22"));
-                assert(same(page_text("vc_d_wifi", false, both, max),
+                /* Whatever the switches are. */
+                assert(same(page_text("vc_d_wifi", false, up, max),
                     u"255.255.255.255, FTP: 1337, commands: 1338"));
-                assert(same(page_text("vc_d_wifi", true, both, ip),
+                assert(same(page_text("vc_d_wifi", true,
+                    up | VITACOMPANION_SETTING_ALL, ip),
                     u"10.0.0.22, FTP: 1337, commandes : 1338"));
-                assert(same(page_text("vc_d_cable", false, up, 0), u"Off"));
-                assert(same(page_text("vc_d_cable", false,
-                    up | VITACOMPANION_SETTING_USB, 0), u"On, no computer"));
 
                 assert(page_is_ours("/CONFIG/VITACOMPANION"));
                 assert(!page_is_ours("/CONFIG/SYSTEM") && !page_is_ours(NULL));
@@ -191,10 +186,8 @@ class ExchangeTests(unittest.TestCase):
 
             void net_set_ftp_enabled(bool on) { ftp = on; }
             bool net_is_ftp_enabled(void) { return ftp; }
-            bool net_is_ftp_running(void) { return net_connected && ftp; }
             void net_set_cmd_enabled(bool on) { cmd = on; }
             bool net_is_cmd_enabled(void) { return cmd; }
-            bool net_is_cmd_running(void) { return net_connected && cmd; }
             void nosleep_set_mode(nosleep_mode value) { mode = value; }
             nosleep_mode nosleep_get_mode(void) { return mode; }
             int config_save(void) { return ++saves; }
@@ -223,7 +216,6 @@ class ExchangeTests(unittest.TestCase):
                 net_connected = 1;
                 settings_update();
                 assert(vitaCompanionKernelGetAddress() == (10u << 24 | 22));
-                assert(get(VITACOMPANION_STATUS_FTP));
 
                 /* Several changes before the plugin looks: the last one wins,
                  * and the page shows it already. */
@@ -254,7 +246,8 @@ class ExchangeTests(unittest.TestCase):
                 assert(!get(USB) && !usb);
 
                 /* Bits that are not settings, and an impossible mode. */
-                assert(vitaCompanionKernelRequestSettings(0x100, 0x100) < 0);
+                assert(vitaCompanionKernelRequestSettings(
+                    VITACOMPANION_STATUS_ALIVE, 0) < 0);
                 assert(vitaCompanionKernelRequestSettings(0, 0) < 0);
                 vitaCompanionKernelRequestSettings(SLEEP, SLEEP);
                 settings_update();

@@ -31,7 +31,6 @@ static const char rows[] =
     "<list_item id=\"vc_i_plugged\" title=\"vc_i_plugged\" value=\"2\"/>"
     "</list>"
     "<label id=\"vc_wifi\" title=\"vc_t_wifi\" description=\"vc_d_wifi\"/>"
-    "<label id=\"vc_cable\" title=\"vc_t_cable\" description=\"vc_d_cable\"/>"
     LIST_CLOSE;
 
 static const struct
@@ -65,7 +64,6 @@ static const struct
     {"vc_i_on", u"Always", u"Toujours"},
     {"vc_i_plugged", u"When Plugged In", u"Si elle est branchée"},
     {"vc_t_wifi", u"Network", u"Réseau"},
-    {"vc_t_cable", u"USB", u"USB"},
 };
 
 static bool equals(const char *a, const char *b)
@@ -159,6 +157,8 @@ static uint16_t *append_number(uint16_t *out, unsigned int number)
     return out;
 }
 
+/* The app asks for the texts once, when it builds the page: they must not
+ * depend on the switches. */
 static const uint16_t *network_text(bool french, int state, uint32_t address)
 {
     static uint16_t text[96];
@@ -177,22 +177,10 @@ static const uint16_t *network_text(bool french, int state, uint32_t address)
         if (shift > 0)
             out = append(out, u".");
     }
-    if (state & VITACOMPANION_STATUS_FTP)
-        out = append_number(append(out, u", FTP: "), FTP_PORT);
-    if (state & VITACOMPANION_STATUS_CMD)
-        out = append_number(append(out, french ? u", commandes : " :
-            u", commands: "), CMD_PORT);
+    out = append_number(append(out, u", FTP: "), FTP_PORT);
+    append_number(append(out, french ? u", commandes : " : u", commands: "),
+        CMD_PORT);
     return text;
-}
-
-static const uint16_t *cable_text(bool french, int state)
-{
-    if (!(state & VITACOMPANION_SETTING_USB))
-        return french ? u"Désactivé" : u"Off";
-    if (!(state & VITACOMPANION_STATUS_USB))
-        return french ? u"Activé, aucun ordinateur" : u"On, no computer";
-    return french ? u"Activé, ordinateur connecté" :
-        u"On, connected to a computer";
 }
 
 const uint16_t *page_text(const char *id, bool french, int state,
@@ -205,8 +193,6 @@ const uint16_t *page_text(const char *id, bool french, int state,
         return NULL;
     if (equals(id, "vc_d_wifi"))
         return network_text(french, state, address);
-    if (equals(id, "vc_d_cable"))
-        return cable_text(french, state);
     for (i = 0; i < sizeof(texts) / sizeof(texts[0]); i++)
         if (equals(id, texts[i].id))
             return french ? texts[i].french : texts[i].english;

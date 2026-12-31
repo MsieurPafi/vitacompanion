@@ -55,7 +55,6 @@ static uint32_t current_address(void)
 
 static int current_state(void)
 {
-    int usb = vitaCompanionKernelUsbState();
     int state = VITACOMPANION_STATUS_ALIVE |
         nosleep_get_mode() << VITACOMPANION_SETTING_NOSLEEP_SHIFT;
 
@@ -63,16 +62,10 @@ static int current_state(void)
         state |= VITACOMPANION_SETTING_FTP;
     if (net_is_cmd_enabled())
         state |= VITACOMPANION_SETTING_CMD;
-    if (usb & VITACOMPANION_USB_ACTIVE)
+    if (vitaCompanionKernelUsbState() & VITACOMPANION_USB_ACTIVE)
         state |= VITACOMPANION_SETTING_USB;
     if (usb_is_auto())
         state |= VITACOMPANION_SETTING_USB_BOOT;
-    if (net_is_ftp_running())
-        state |= VITACOMPANION_STATUS_FTP;
-    if (net_is_cmd_running())
-        state |= VITACOMPANION_STATUS_CMD;
-    if (usb & VITACOMPANION_USB_CONNECTED)
-        state |= VITACOMPANION_STATUS_USB;
     return state;
 }
 

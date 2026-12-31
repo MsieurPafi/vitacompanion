@@ -201,9 +201,8 @@ nosleep=on
 `usb auto` and `usb manual` are saved on their own.
 
 With `vitacompanion_settings.suprx`, the same settings are on the console, in
-Settings > System > VitaCompanion, along with the IP address and the state of
-the USB connection. Unlike the commands, a change there is saved right away, as
-`config save` does.
+Settings > System > VitaCompanion, along with the IP address. Unlike the
+commands, a change there is saved right away, as `config save` does.
 
 ### Plugins
 
