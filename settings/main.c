@@ -112,8 +112,10 @@ static const uint16_t *get_text(void *plugin, const char **id)
 {
     if (id && *id && (*id)[0] == 'v')
     {
+        uint32_t address = (uint32_t)vitaCompanionKernelGetAddress(0) << 16 |
+            (uint32_t)vitaCompanionKernelGetAddress(1);
         const uint16_t *text = page_text(*id, is_french(),
-            vitaCompanionKernelGetSettings(), vitaCompanionKernelGetAddress());
+            vitaCompanionKernelGetSettings(), address);
 
         if (text)
             return text;

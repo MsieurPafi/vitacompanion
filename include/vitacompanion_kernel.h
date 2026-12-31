@@ -41,7 +41,7 @@ int vitaCompanionKernelAutoloadModule(const char *module, int enable);
 /* See vitacompanion_settings.h. The page in the Settings app calls Get and
  * Request, the plugin in SceShell calls Take and Publish. */
 int vitaCompanionKernelGetSettings(void);
-uint32_t vitaCompanionKernelGetAddress(void);
+int vitaCompanionKernelGetAddress(int low_half);
 int vitaCompanionKernelRequestSettings(int mask, int value);
 int vitaCompanionKernelTakeSettings(void);
 int vitaCompanionKernelPublishSettings(int state, uint32_t address);

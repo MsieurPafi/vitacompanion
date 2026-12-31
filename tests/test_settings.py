@@ -203,6 +203,17 @@ class ExchangeTests(unittest.TestCase):
             static int get(int bits)
             { return vitaCompanionKernelGetSettings() & bits; }
 
+            /* What a system call returns must not look like an error. */
+            static uint32_t address(void)
+            {
+                int high = vitaCompanionKernelGetAddress(0);
+                int low = vitaCompanionKernelGetAddress(1);
+
+                assert(high >= 0 && high <= 0xFFFF);
+                assert(low >= 0 && low <= 0xFFFF);
+                return (uint32_t)high << 16 | (uint32_t)low;
+            }
+
             int main(void)
             {
                 /* Nobody there: requests must not wait for a later boot. */
@@ -211,11 +222,11 @@ class ExchangeTests(unittest.TestCase):
                 assert(ftp && saves == 0);
                 assert(get(-1) == (VITACOMPANION_STATUS_ALIVE | FTP | CMD |
                     NOSLEEP_ON << 2));
-                assert(vitaCompanionKernelGetAddress() == 0);
+                assert(address() == 0);
 
                 net_connected = 1;
                 settings_update();
-                assert(vitaCompanionKernelGetAddress() == (10u << 24 | 22));
+                assert(address() == (10u << 24 | 22));
 
                 /* Several changes before the plugin looks: the last one wins,
                  * and the page shows it already. */
@@ -256,16 +267,16 @@ class ExchangeTests(unittest.TestCase):
                 /* Another network, and answers that make no sense. */
                 net_connected = 0;
                 settings_update();
-                assert(vitaCompanionKernelGetAddress() == 0);
+                assert(address() == 0);
                 net_connected = 1;
                 ip = "192.168.1.255";
                 settings_update();
-                assert(vitaCompanionKernelGetAddress() == 0xC0A801FF);
+                assert(address() == 0xC0A801FF);
                 net_connected = 0; settings_update(); net_connected = 1;
                 ip = "1.2.3"; settings_update();
-                assert(vitaCompanionKernelGetAddress() == 0);
+                assert(address() == 0);
                 ip = "1.2.3.256"; settings_update();
-                assert(vitaCompanionKernelGetAddress() == 0);
+                assert(address() == 0);
 
                 vitaCompanionKernelRequestSettings(FTP, FTP);
                 settings_end();

@@ -22,10 +22,14 @@ int vitaCompanionKernelGetSettings(void)
     return (int)((current & ~mask) | (pending & mask));
 }
 
-/* IPv4, first byte in the high bits. 0 without a network. */
-uint32_t vitaCompanionKernelGetAddress(void)
+/* IPv4, first byte in the high bits. 0 without a network. In two halves: a
+ * result with its highest bit set looks like an error code, and comes out of
+ * the system call without bit 30 (192.168.1.66 became 128.168.1.66). */
+int vitaCompanionKernelGetAddress(int low_half)
 {
-    return __atomic_load_n(&address, __ATOMIC_SEQ_CST);
+    uint32_t current = __atomic_load_n(&address, __ATOMIC_SEQ_CST);
+
+    return (int)(low_half ? current & 0xFFFF : current >> 16);
 }
 
 int vitaCompanionKernelRequestSettings(int mask, int value)
